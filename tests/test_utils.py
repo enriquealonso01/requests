@@ -198,6 +198,32 @@ class TestToKeyValList:
         with pytest.raises(ValueError):
             to_key_val_list("string")
 
+    def test_getattr_proxy(self):
+        """An items() reached only through __getattr__ is still a mapping.
+
+        On Python 3.12+ the runtime-checkable ``SupportsItems`` protocol no
+        longer matches such proxies, so they must not fall through to key
+        iteration (which silently drops the values). See #7653.
+        """
+
+        class MappingProxy:
+            def __init__(self, data):
+                self._data = data
+
+            def __getattr__(self, name):
+                return getattr(self._data, name)
+
+            def __iter__(self):
+                return iter(self._data)
+
+            def __getitem__(self, key):
+                return self._data[key]
+
+            def __len__(self):
+                return len(self._data)
+
+        assert to_key_val_list(MappingProxy({"xy": "value"})) == [("xy", "value")]
+
 
 class TestUnquoteHeaderValue:
     @pytest.mark.parametrize(

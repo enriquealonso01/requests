@@ -175,6 +175,50 @@ class TestRequests:
         prep = session.prepare_request(request)
         assert prep.url == "http://example.com/?z=1&a=1&k=1&d=1"
 
+    @pytest.mark.parametrize("register_mapping", (False, True))
+    def test_params_getattr_proxy_keeps_values(self, register_mapping):
+        """A mapping proxy whose items() only exists via __getattr__ must be
+        encoded like a mapping on every Python version (see #7653).
+
+        On Python 3.12+ the runtime-checkable ``SupportsItems`` protocol no
+        longer matches such proxies, so without a ``hasattr`` fallback they
+        fall through to key iteration and the values are silently dropped.
+        """
+
+        class MappingProxy:
+            def __init__(self, data):
+                self._data = data
+
+            def __getattr__(self, name):
+                return getattr(self._data, name)
+
+            def __iter__(self):
+                return iter(self._data)
+
+            def __getitem__(self, key):
+                return self._data[key]
+
+            def __len__(self):
+                return len(self._data)
+
+        proxy_cls = MappingProxy
+        if register_mapping:
+            proxy_cls = collections.abc.Mapping.register(MappingProxy)
+
+        request = requests.Request(
+            "GET", "http://example.com/", params=proxy_cls({"xy": "value"})
+        )
+        prep = request.prepare()
+        assert prep.url == "http://example.com/?xy=value"
+
+        if register_mapping:
+            # A registered Mapping also goes through the form-encoding path.
+            request = requests.Request(
+                "POST", "http://example.com/", data=proxy_cls({"xy": "value"})
+            )
+            prep = request.prepare()
+            assert prep.body == "xy=value"
+
     def test_params_bytes_are_encoded(self):
         request = requests.Request(
             "GET", "http://example.com", params=b"test=foo"

@@ -4,7 +4,10 @@ Release History
 dev
 ---
 
-- \[Short description of non-trivial change.\]
+- Fixed a regression where a mapping-like object whose ``items()`` is only
+  reachable through ``__getattr__`` (for example a proxy registered as a
+  ``Mapping``) was encoded as its bare keys on Python 3.12+, silently dropping
+  the values. (#7653)
 
 
 2.34.2 (2026-05-14)
