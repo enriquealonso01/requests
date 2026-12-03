@@ -4,6 +4,7 @@ Release History
 dev
 ---
 
+- `PreparedRequest.prepare_url` no longer drops an explicit port of `0` from the URL (#7657)
 - \[Short description of non-trivial change.\]
 
 

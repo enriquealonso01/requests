@@ -538,7 +538,9 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
         if netloc:
             netloc += "@"
         netloc += host
-        if port:
+        # `port` is `None` when the URL has no port. A port of `0` is falsy but
+        # valid, so it must be kept rather than silently replaced by the default.
+        if port is not None:
             netloc += f":{port}"
 
         # Bare domains aren't valid URLs.

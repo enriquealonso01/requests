@@ -2858,6 +2858,23 @@ class TestPreparingURLs:
         assert p.url == expected
 
     @pytest.mark.parametrize(
+        "input, expected",
+        (
+            # Port 0 is a valid port and must not be dropped just because it is falsy (#7657)
+            ("http://example.com:0/x", "http://example.com:0/x"),
+            ("https://example.com:0", "https://example.com:0/"),
+            ("http://user:pass@example.com:0/x", "http://user:pass@example.com:0/x"),
+            # An empty port is still normalized away
+            ("http://example.com:/x", "http://example.com/x"),
+            # Explicit default ports are still kept as written
+            ("http://example.com:80/x", "http://example.com:80/x"),
+        ),
+    )
+    def test_preparing_url_port(self, input: str, expected: str):
+        p = requests.Request("GET", url=input).prepare()
+        assert p.url == expected
+
+    @pytest.mark.parametrize(
         "input, params, expected",
         (
             (
